@@ -128,6 +128,30 @@ footer a { color: var(--yellow); }
 .hero-mr { font: 500 clamp(1.1rem, 2.2vw, 1.6rem)/1.4 "Poppins", "Mukta", sans-serif; margin: 22px 0 4px; }
 .hero .hero-glyph { width: 100%; max-width: 230px; height: auto; border: 0; justify-self: end; }
 @media (max-width: 760px) { .hero-grid { grid-template-columns: 1fr; } .hero .hero-glyph { width: 72px; order: -1; justify-self: start; } }
+
+/* Interactive ASCII field behind the page */
+#ascii { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+body > nav, body > header, body > section, body > footer { position: relative; z-index: 1; }
+.nav { position: sticky; background: var(--bg); }
+.card, .note, .stat, .figure img, .phone .frame, video { background-color: var(--bg); }
+
+/* Pallu bands at the top and bottom of the screen, after a saree border: colour band plus kangura teeth */
+.pallu { position: fixed; left: 0; right: 0; z-index: 40; pointer-events: none; display: flex; flex-direction: column; }
+.pallu.top { top: 0; }
+.pallu.bottom { bottom: 0; flex-direction: column-reverse; }
+.pallu .band { height: 48px; background: url(assets/pallu/band.svg) repeat-x; background-size: 40px 48px; }
+.pallu .teeth { height: 22px; background: var(--bg) url(assets/pallu/teeth-down.svg) repeat-x; background-size: 20px 22px; }
+.pallu.bottom .teeth { background-image: url(assets/pallu/teeth-up.svg); }
+body { padding: 70px 0; }
+.nav { top: 70px; }
+html { scroll-padding-top: 140px; }
+@media (max-width: 520px) {
+  .pallu .band { height: 24px; background-size: 20px 24px; }
+  .pallu .teeth { height: 11px; background-size: 10px 11px; }
+  body { padding: 35px 0; }
+  .nav { top: 35px; }
+  html { scroll-padding-top: 100px; }
+}
 </style>
 </head>
 <body>
@@ -416,6 +440,80 @@ document.querySelectorAll("[data-shots]").forEach((b) => b.addEventListener("cli
 let initial = "hi";
 try { initial = new URLSearchParams(location.search).get("lang") || localStorage.getItem("guide-lang") || "hi"; } catch (e) {}
 setLang(initial === "mr" ? "mr" : "hi");
+</script>
+<div class="pallu top" aria-hidden="true"><i class="band"></i><i class="teeth"></i></div>
+<div class="pallu bottom" aria-hidden="true"><i class="band"></i><i class="teeth"></i></div>
+<canvas id="ascii" aria-hidden="true"></canvas>
+<script>
+// Interactive ASCII field. A slow drifting field of characters in dim yellow; the pointer lights a halo with a
+// fading trail, clicks/taps send out ripples, scroll shifts the field. Static when reduced motion is preferred.
+(() => {
+  const cv = document.getElementById("ascii"), g = cv.getContext("2d");
+  const RAMP = " .·:-=+*#%";
+  const SPICE = "०१२३४५६७८९₿ई";
+  const CW = 10, CH = 18, HALO = 150;
+  let W, H, cols, rows;
+  const pointer = { x: -999, y: -999, seen: 0 }, trail = [], ripples = [];
+  function size() {
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    W = innerWidth; H = innerHeight; cols = Math.ceil(W / CW); rows = Math.ceil(H / CH) + 1;
+    cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px";
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.font = '500 13px "JetBrains Mono", monospace'; g.textBaseline = "top";
+  }
+  const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const move = (x, y, t) => { pointer.x = x; pointer.y = y; pointer.seen = t; trail.push({ x, y, t }); if (trail.length > 24) trail.shift(); };
+  addEventListener("pointermove", (e) => move(e.clientX, e.clientY, performance.now()), { passive: true });
+  addEventListener("pointerdown", (e) => ripples.push({ x: e.clientX, y: e.clientY, t: performance.now() }), { passive: true });
+  addEventListener("pointerleave", () => { pointer.x = pointer.y = -999; });
+
+  function draw(t) {
+    g.clearRect(0, 0, W, H);
+    const off = scrollY * 0.3 / CH, colW = Math.min(1120, W) / 2, mid = W / 2;
+    const live = trail.filter((p) => t - p.t < 700);
+    const rings = ripples.filter((r) => t - r.t < 1600);
+    ripples.length = 0; ripples.push(...rings);
+    for (let r = 0; r < rows; r++) {
+      const fy = r + off, py = r * CH - (off % 1) * CH;
+      for (let c = 0; c < cols; c++) {
+        const px = c * CW;
+        let v = (Math.sin(c * .09 + t * .00035) + Math.sin(fy * .13 - t * .00025) + Math.sin((c + fy) * .05 + t * .0002) + 3) / 6;
+        let base = Math.max(0, v - .35) * (Math.abs(px - mid) > colW ? 1 : 0.28);
+        // pointer halo
+        let boost = 0;
+        const dx = px - pointer.x, dy = py - pointer.y, d = Math.hypot(dx, dy);
+        if (d < HALO) boost = Math.max(boost, (1 - d / HALO) ** 2);
+        // trail: older points are weaker and smaller
+        for (const p of live) {
+          const age = (t - p.t) / 700, rad = 70 * (1 - age);
+          const dd = Math.hypot(px - p.x, py - p.y);
+          if (dd < rad) boost = Math.max(boost, (1 - dd / rad) * (1 - age) * .8);
+        }
+        // ripples: a bright ring expanding at 520 px/s
+        for (const q of rings) {
+          const age = (t - q.t) / 1600, radius = age * 830, dd = Math.hypot(px - q.x, py - q.y);
+          const band = 1 - Math.abs(dd - radius) / 36;
+          if (band > 0) boost = Math.max(boost, band * (1 - age));
+        }
+        const a = Math.min(1, base * .55 + boost);
+        if (a < .02) continue;
+        const h = hash(c, Math.floor(fy));
+        let ch;
+        if (boost > .55) ch = SPICE[Math.floor(h * 97 + t * .004) % SPICE.length];        // the hot core flickers Devanagari, ₿, ई
+        else ch = h > .985 ? SPICE[Math.floor(h * 1000) % SPICE.length] : RAMP[Math.min(RAMP.length - 1, Math.floor((v + boost) * RAMP.length * .9))];
+        g.fillStyle = `rgba(242,210,27,${h > .985 && boost === 0 ? Math.min(.9, base * 2.2) : a})`;
+        g.fillText(ch, px, py);
+      }
+    }
+  }
+  size(); addEventListener("resize", size);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { draw(0); addEventListener("scroll", () => draw(0), { passive: true }); return; }
+  let last = 0;
+  (function loop(t) {
+    const busy = t - pointer.seen < 900 || ripples.length;
+    if (t - last > (busy ? 33 : 66)) { draw(t); last = t; } // 30 fps while interacting, 15 fps idle
+    requestAnimationFrame(loop);
+  })(0);
+})();
 </script>
 </body>
 </html>
