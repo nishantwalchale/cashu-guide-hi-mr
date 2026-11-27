@@ -118,13 +118,23 @@ footer a { color: var(--yellow); }
   .wrap { padding: 0 16px; }
   .brand { display: none; }
 }
+
+.brand { display: inline-flex; align-items: center; gap: 10px; }
+.brand-glyph { height: 30px; width: auto; }
+.hero { padding: 64px 0 72px; }
+.hero-grid { display: grid; grid-template-columns: 1fr 260px; gap: 48px; align-items: center; }
+.hero-title { font-size: clamp(3rem, 8vw, 6.4rem); line-height: 1.12; color: var(--yellow); margin: 0; }
+.hero-title span { color: var(--text); font-size: .55em; }
+.hero-mr { font: 500 clamp(1.1rem, 2.2vw, 1.6rem)/1.4 "Poppins", "Mukta", sans-serif; margin: 22px 0 4px; }
+.hero .hero-glyph { width: 100%; max-width: 230px; height: auto; border: 0; justify-self: end; }
+@media (max-width: 760px) { .hero-grid { grid-template-columns: 1fr; } .hero .hero-glyph { width: 72px; order: -1; justify-self: start; } }
 </style>
 </head>
 <body>
 
 <nav class="nav" aria-label="Main">
   <div class="wrap">
-    <a class="brand" href="#top">Nut November · cashu.me</a>
+    <a class="brand" href="#top"><img class="brand-glyph" src="assets/pixel-glyph-yellow-web.svg" alt="">Nut November · cashu.me</a>
     <span class="spacer"></span>
     <a class="link" href="#why">Why</a>
     <a class="link" href="#wallet">Wallet</a>
@@ -137,13 +147,18 @@ footer a { color: var(--yellow); }
 </nav>
 
 <header class="hero" id="top">
-  <div class="wrap">
-    <h1 class="sr-only">ई-कैश, अपनी भाषा में। ई-कॅश, आता आपल्या भाषेत. The Cashu wallet and a beginner's guide, now in Hindi and Marathi.</h1>
-    <img src="assets/intro.png" alt="ई-कैश, अपनी भाषा में: the Cashu wallet and a beginner's guide, now in Hindi and Marathi. Beside it, the letter ई drawn in yellow pixels on a red numbered grid.">
-    <div class="btns">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">Nut November 2026 · cashu.me</span>
+      <h1 class="hero-title">ई-कैश,<br><span>अपनी भाषा में।</span></h1>
+      <p class="hero-mr">ई-कॅश, आता आपल्या भाषेत.</p>
+      <p class="lede">The Cashu wallet and a beginner’s guide, now in Hindi and Marathi.</p>
+      <div class="btns">
       <a class="btn primary" href="#guide"><span class="hi">गाइड पढ़ें</span><span class="mr">मार्गदर्शक वाचा</span> →</a>
       <a class="btn" href="#wallet">See the wallet</a>
     </div>
+    </div>
+    <img class="hero-glyph" src="assets/pixel-glyph-yellow-web.svg" alt="" aria-hidden="true">
   </div>
 </header>
 
